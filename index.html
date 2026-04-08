@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>Geometry Dash - By Amine Bassine</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; }
+        canvas { display: block; }
+        .ui {
+            position: absolute; width: 100%; top: 20px; text-align: center;
+            color: #00ffff; font-size: 28px; font-weight: bold; text-shadow: 0 0 10px #00ffff;
+            pointer-events: none;
+        }
+        .credits {
+            position: absolute; bottom: 10px; right: 20px;
+            color: rgba(255, 255, 255, 0.5); font-size: 18px;
+        }
+        .instructions {
+            position: absolute; top: 60px; width: 100%; text-align: center;
+            color: white; font-size: 14px; opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui">التقدم: <span id="progress">0</span>%</div>
+    <div class="instructions">اضغط Space أو انقر بالماوس للقفز</div>
+    <div class="credits">صنعت بواسطة: **أمين باسين**</div>
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let gameSpeed = 8;
+    let frame = 0;
+    let obstacles = [];
+    let gravity = 0.9; // جاذبية متوازنة للقفز
+    let isGameOver = false;
+
+    const player = {
+        x: 100,
+        y: canvas.height - 150,
+        w: 50,
+        h: 50,
+        dy: 0,
+        jumpForce: -16,
+        rotation: 0,
+        groundY: canvas.height - 150
+    };
+
+    function jump() {
+        if (player.y >= player.groundY - 2) { // التحقق من وجوده على الأرض
+            player.dy = player.jumpForce;
+        }
+    }
+
+    class Obstacle {
+        constructor() {
+            this.x = canvas.width;
+            this.w = 40;
+            this.h = 50;
+            this.y = player.groundY;
+        }
+        draw() {
+            ctx.fillStyle = "#ff0044";
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#ff0044";
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y + this.h);
+            ctx.lineTo(this.x + this.w / 2, this.y);
+            ctx.lineTo(this.x + this.w, this.y + this.h);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    function update() {
+        if (isGameOver) return;
+
+        ctx.fillStyle = "#050505";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // خط الأرضية النيون
+        ctx.strokeStyle = "#00ffff";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(0, player.groundY + 50);
+        ctx.lineTo(canvas.width, player.groundY + 50);
+        ctx.stroke();
+
+        // حركة اللاعب
+        player.dy += gravity;
+        player.y += player.dy;
+
+        if (player.y > player.groundY) {
+            player.y = player.groundY;
+            player.dy = 0;
+            // تسوية الدوران عند الهبوط
+            player.rotation = Math.round(player.rotation / (Math.PI / 2)) * (Math.PI / 2);
+        } else if (player.y < player.groundY) {
+            player.rotation += 0.15; // يدور أثناء القفز
+        }
+
+        // رسم المربع (اللاعب)
+        ctx.save();
+        ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+        ctx.rotate(player.rotation);
+        ctx.fillStyle = "#00ffff";
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#00ffff";
+        ctx.fillRect(-player.w / 2, -player.h / 2, player.w, player.h);
+        ctx.strokeStyle = "white";
+        ctx.strokeRect(-player.w / 2, -player.h / 2, player.w, player.h);
+        ctx.restore();
+
+        // إنشاء العوائق
+        if (frame % Math.floor(100 - (gameSpeed * 2)) === 0) {
+            obstacles.push(new Obstacle());
+        }
+
+        // تحريك العوائق وفحص التصادم
+        obstacles.forEach((obs, index) => {
+            obs.x -= gameSpeed;
+            obs.draw();
+
+            // تصادم دقيق
+            if (player.x < obs.x + obs.w - 10 &&
+                player.x + player.w > obs.x + 10 &&
+                player.y + player.h > obs.y + 10) {
+                location.reload(); // إعادة التشغيل فوراً
+            }
+
+            if (obs.x + obs.w < 0) obstacles.splice(index, 1);
+        });
+
+        frame++;
+        gameSpeed += 0.002; // صعوبة تزداد كل ثانية
+        document.getElementById("progress").innerText = Math.floor(frame / 10);
+        requestAnimationFrame(update);
+    }
+
+    // التحكم (أصبح يعمل الآن بشكل ممتاز)
+    window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.code === "ArrowUp") jump();
+    });
+
+    window.addEventListener("touchstart", jump);
+    window.addEventListener("mousedown", jump);
+
+    update();
+</script>
+</body>
+</html>
